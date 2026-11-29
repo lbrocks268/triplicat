@@ -116,9 +116,8 @@ xt = "".join(f'<text class="lbl" x="{px(s):.0f}" y="258" text-anchor="middle">{s
 yt = "".join(f'<text class="lbl" x="38" y="{py(v) + 4:.0f}" text-anchor="end">{v}</text>'
              f'<line class="gridl" x1="{X0}" x2="{X1}" y1="{py(v):.1f}" y2="{py(v):.1f}"/>' for v in (4, 8, 12))
 PLOT = f"""<figure class="plot" style="margin:0">
-<div class="plot-head"><span class="dots"><i></i><i></i><i></i></span><span><b>kinetics.csv</b> &rarr; fit</span></div>
+<div class="plot-head"><span><b>kinetics.csv</b>, fitted</span></div>
 <svg viewBox="0 0 480 280" role="img" aria-label="Michaelis-Menten curve fitted through eight demo data points">
-<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs>
 {yt}
 <line class="axis" x1="{X0}" x2="{X1}" y1="{Y0}" y2="{Y0}"/><line class="axis" x1="{X0}" x2="{X0}" y1="{Y1}" y2="{Y0}"/>
 <line class="guide" x1="{px(KM):.1f}" x2="{px(KM):.1f}" y1="{Y0}" y2="{py(VMAX / 2):.1f}"/>
@@ -204,14 +203,13 @@ page("index.html", f"{BRAND} | Calculators and analysis tools for the wet lab",
      f"""<main>
 <section class="hero"><div class="wrap">
   <div>
-    <span class="eyebrow"><i></i>Free lab calculators &middot; no sign-up</span>
-    <h1>Less arithmetic at the bench. <em>Cleaner numbers</em> in the notebook.</h1>
+    <h1>Less arithmetic at the bench. Cleaner numbers in the notebook.</h1>
     <p class="sub">Seven calculators for everyday lab work, built for the phone next to your pipettes. And an analysis toolkit that turns raw measurements into fitted curves and figures, without programming.</p>
     <div class="btns">
       <a class="btn" href="calculators.html">Open the calculators <span class="arr" aria-hidden="true">&rarr;</span></a>
       <a class="btn ghost" href="toolkit.html">See the toolkit</a>
     </div>
-    <div class="facts"><span>{CHECK}Runs in your browser</span><span>{CHECK}No data leaves your device</span><span>{CHECK}Comma or point decimals</span></div>
+    <div class="facts"><span>{CHECK}Free, no sign-up</span><span>{CHECK}Runs in your browser</span><span>{CHECK}No data leaves your device</span><span>{CHECK}Comma or point decimals</span></div>
   </div>
   {PLOT}
 </div></section>
@@ -235,7 +233,7 @@ page("index.html", f"{BRAND} | Calculators and analysis tools for the wet lab",
 <section class="sec"><div class="wrap">
   <div class="ink">
     <div>
-      <p class="kicker">Analysis toolkit &middot; beta</p>
+      <p class="kicker">Analysis toolkit (beta)</p>
       <h2>From raw export to a fit and a figure.</h2>
       <p>Enzyme kinetics, Bradford and thermal shift, analysed right in the browser. Paste from Excel or open a file; for thermal shift also the raw export of a qPCR instrument, grouped by your plate layout. No installation, and your data is not uploaded.</p>
       <a class="btn" href="toolkit.html">Open the toolkit <span class="arr" aria-hidden="true">&rarr;</span></a>
