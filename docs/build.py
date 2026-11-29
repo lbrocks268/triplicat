@@ -224,9 +224,9 @@ page("index.html", f"{BRAND} | Calculators and analysis tools for the wet lab",
 
 <section class="sec"><div class="wrap">
   <div class="trio">
-    <div><span class="n">01</span><h3>It tells you when not to trust it</h3><p>Volumes below what a pipette can deliver, targets above the stock concentration, absorbance beyond the linear range: flagged, not silently calculated.</p></div>
-    <div><span class="n">02</span><h3>Made for one hand</h3><p>Large number fields, the numeric keypad on the phone, and results in the unit you actually set on the pipette or read on the balance.</p></div>
-    <div><span class="n">03</span><h3>Nothing to install, nothing sent</h3><p>Every calculation happens on your device. No account, no tracking, and it keeps working when the lab Wi-Fi does not.</p></div>
+    <div><h3>It tells you when not to trust it</h3><p>Volumes below what a pipette can deliver, targets above the stock concentration, absorbance beyond the linear range: flagged, not silently calculated.</p></div>
+    <div><h3>Made for one hand</h3><p>Large number fields, the numeric keypad on the phone, and results in the unit you actually set on the pipette or read on the balance.</p></div>
+    <div><h3>Nothing to install, nothing sent</h3><p>Every calculation happens on your device. No account, no tracking, and it keeps working when the lab Wi-Fi does not.</p></div>
   </div>
 </div></section>
 
@@ -300,11 +300,11 @@ page("toolkit.html", f"Analysis toolkit: enzyme kinetics, Bradford, thermal shif
 <div class="bento three" style="margin-top:36px">{hub}</div>
 
 <h2 class="sub">How it works</h2>
-<div class="cols">
-  <div class="panel"><span class="n">01</span><h3>Paste or open</h3><p>Copy the cells from Excel, or open an .xlsx or CSV file. Decimal commas and semicolons are understood.</p></div>
-  <div class="panel"><span class="n">02</span><h3>Check the fit</h3><p>Parameters with their uncertainty, the plot, and warnings when the data do not support the result.</p></div>
-  <div class="panel"><span class="n">03</span><h3>Take it with you</h3><p>Figure as SVG or PNG, results as CSV, and an R script that reproduces the fit for your methods section.</p></div>
-</div>
+<ol class="howto">
+  <li><b>Paste or open.</b> Copy the cells from Excel, or open an .xlsx or CSV file. Decimal commas and semicolons are understood.</li>
+  <li><b>Check the fit.</b> Parameters with their uncertainty, the plot, and warnings when the data do not support the result.</li>
+  <li><b>Take it with you.</b> Figure as SVG or PNG, results as CSV, and an R script that reproduces the fit for your methods section.</li>
+</ol>
 
 <h2 class="sub">What beta means</h2>
 <p class="lead-p">The calculations were checked against SciPy on test data. Compare important results with a second method before they go into a thesis or paper, and read the notes under each result: they say which method was used and where it stops being reliable.</p>
