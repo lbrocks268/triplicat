@@ -44,6 +44,13 @@ If `CLAUDE.local.md` exists in this folder, read it first. It holds the owner's 
 - `js/tool-kinetics.js`, `js/tool-bradford.js`, `js/tool-tsa.js`: one file per analysis. Each reads the textarea, runs the fit, renders plot, table and notes, and offers downloads. Kinetics and Bradford also export an R script that reproduces the fit.
 - Methods, as stated on the pages: Michaelis-Menten by nonlinear least squares on all individual points with confidence intervals as estimate ± t · SE; Bradford as a linear or quadratic fit through all individual readings with the blank at 0 included; Tm as the maximum of dF/dT from a quadratic Savitzky-Golay filter (default 9 points), refined with a parabola, or (switch "Tm method") by a Boltzmann fit `boltzFit()` from the lowest reading before the maximum up to the maximum, where a Tm outside that range counts as "no transition"; ΔTm with a 95 % CI from the Welch test. Several plates are pooled by sample name, optionally aligned so that each plate's reference mean equals the mean of all plates' reference means. `boltzFit` matched SciPy `curve_fit` to 1e-5 °C (Tm) and 1e-4 relative (SE) on synthetic curves and a real 48-well plate; the Welch CI matched SciPy `ttest_ind(...).confidence_interval()` to 8 digits.
 
+## Method schematics
+
+- `docs/figures/thermal-shift.html`, `bradford.html`, `kinetics.html` are animated schematics (one per analysis), shown in an iframe in the "How the method works" card under each tool (`schematic_section()` in `build.py`, styles `.method-fig` and `.method-frame` in `site.css`).
+- They are **built outside this repository**, in the owner's vault (`02 Projects/Side Business 2027/Figures/`, one `build.mjs` per figure, made with the "anatomy" Claude skill), and copied here with `node make-site.mjs` from that folder. Do not edit them by hand here; change the build script there and copy again.
+- Each page follows the site theme (the parent's `data-theme`, else the system setting), sets its iframe's height itself, loads nothing from outside and carries `noindex`.
+- They are labelled as schematics with example values: the machines are analogies, not real instruments. Keep that labelling.
+
 ## Verifying changes
 
 Do not report a change as working without checking it.

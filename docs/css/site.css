@@ -461,3 +461,9 @@ h2.sub{font-family:var(--display); font-size:24px; letter-spacing:-.02em; margin
 @media (max-width:420px){ .top nav a{padding:7px 7px; font-size:13.5px;} .top .wrap{padding:0 14px;} }
 
 .prose.legal{font-size:16px;} .prose.legal h2{margin-top:1.6em;} .prose.legal h3{font-size:17px;}
+
+/* Method schematic under each analysis (iframe pages in figures/, built outside this repository) */
+.method-fig{margin-top:18px;}
+.method-fig h2{margin:0 0 4px;}
+.method-fig > p{margin:0;}
+.method-frame{display:block; width:100%; max-width:760px; height:620px; margin:14px auto 0; border:0; background:transparent;}

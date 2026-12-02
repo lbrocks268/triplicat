@@ -333,7 +333,15 @@ WHATFOR = {
     "thermal-shift.html": "Finding out how stable a protein is and whether a ligand binds, for example in a buffer or ligand screen.",
 }
 
-def tool(fname, title, desc, h1, lead, inputs, options, script, second_plot=False, rscript=True, clear="in"):
+def schematic_section(src, label):
+    # Animated method schematic, built outside this repository (see CLAUDE.md, "Method schematics").
+    return f"""<section class="card method-fig" aria-labelledby="how-h">
+<h2 id="how-h">How the method works</h2>
+<p class="muted">An animated schematic. The machine is an analogy, not a real instrument, and the numbers are example values. Hover over it or use the arrow keys.</p>
+<iframe class="method-frame" src="figures/{src}" title="{label}" loading="lazy"></iframe>
+</section>"""
+
+def tool(fname, title, desc, h1, lead, inputs, options, script, second_plot=False, rscript=True, clear="in", schematic=None):
     fig = (opt("Title", text_in("f_title", "")) + opt("X axis label", text_in("f_x", "")) + opt("Y axis label", text_in("f_y", ""))
            + (opt("Y axis label (derivative)", text_in("f_y2", "")) if second_plot else "")
            + opt("X axis from", '<input id="f_xmin" type="text" inputmode="decimal" autocomplete="off" placeholder="auto" style="text-align:left">')
@@ -366,13 +374,14 @@ def tool(fname, title, desc, h1, lead, inputs, options, script, second_plot=Fals
         <p class="muted">Pro is not available yet. If you would use it, <a href="mailto:{LEGAL["email"]}?subject=Triplicat%20Pro%20waiting%20list" data-count="waitlist-pro">send me a short email</a> and you will hear from me when it is ready.</p></div></div>
   </section>
 </div>
+{schematic_section(*schematic) if schematic else ""}
 </main>""", current="kit", scripts=f'\n<script src="js/stats.js"></script>\n<script src="js/xlsx.js"></script>\n<script src="js/toolkit.js"></script>\n<script src="js/{script}"></script>')
 
 tool("kinetics.html", "Michaelis-Menten fit online: Km and Vmax with confidence intervals",
      "Fit Michaelis-Menten kinetics in the browser: paste substrate concentrations and rates, get Km and Vmax with standard errors, confidence intervals and a figure.",
      "Enzyme kinetics", "Michaelis-Menten fit by nonlinear least squares. First column substrate concentration, further columns rates, one column per replicate.",
      data_box("in", "Substrate concentration and rates", "S&#9;v1&#9;v2&#9;v3&#10;0.05&#9;0.71&#9;0.66&#9;0.74&#10;0.1&#9;1.34&#9;1.25&#9;1.41"),
-     opt("Unit of [S]", text_in("u_s", "mM")) + opt("Unit of v", text_in("u_v", "U/mg")), "tool-kinetics.js")
+     opt("Unit of [S]", text_in("u_s", "mM")) + opt("Unit of v", text_in("u_v", "U/mg")), "tool-kinetics.js", schematic=("kinetics.html", "Animated schematic of Michaelis-Menten enzyme kinetics"))
 
 tool("bradford.html", "Bradford assay calculator: standard curve and sample concentrations",
      "Bradford standard curve in the browser: linear or quadratic fit, sample concentrations with dilution factor, range checks and a figure.",
@@ -381,7 +390,7 @@ tool("bradford.html", "Bradford assay calculator: standard curve and sample conc
      + data_box("in2", "Samples", "sample&#9;dilution&#9;A1&#9;A2&#10;Lysate&#9;20&#9;0.512&#9;0.498", rows=6, demo=False),
      '<div class="calc-lbl">Curve</div><div class="calc-mode" style="margin:0"><input type="radio" name="m" id="m_lin" checked><label for="m_lin">Linear</label>'
      '<input type="radio" name="m" id="m_quad"><label for="m_quad">Quadratic</label></div>' + opt("Unit of concentration", text_in("u_c", "mg/mL")),
-     "tool-bradford.js", clear="in,in2")
+     "tool-bradford.js", clear="in,in2", schematic=("bradford.html", "Animated schematic of the Bradford assay"))
 
 tool("thermal-shift.html", "Thermal shift assay analysis: Tm and delta Tm from melting curves",
      "Analyse thermal shift (DSF) melting curves in the browser: Tm per well from the first derivative, group means, delta Tm against a reference and figures.",
@@ -421,7 +430,7 @@ tool("thermal-shift.html", "Thermal shift assay analysis: Tm and delta Tm from m
        '<input type="radio" name="v" id="v_mean"><label for="v_mean">Mean per group</label></div>'
      + '<div class="calc-lbl">Scale</div><div class="calc-mode" style="margin:0"><input type="radio" name="n" id="n_raw" checked><label for="n_raw">Raw</label>'
        '<input type="radio" name="n" id="n_norm"><label for="n_norm">Normalised 0 to 1</label></div>',
-     "tool-tsa.js", second_plot=True, rscript=False, clear="in,lay")
+     "tool-tsa.js", second_plot=True, rscript=False, clear="in,lay", schematic=("thermal-shift.html", "Animated schematic of a thermal shift assay"))
 
 # ---------- Articles ----------
 # Source of truth: the Markdown drafts in ../Articles/. Internal parts (frontmatter, warning box,
