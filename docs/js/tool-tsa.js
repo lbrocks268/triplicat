@@ -132,6 +132,48 @@
   var ex = UI.exclusions();
   // Groups the user took out of the figure (they stay in the table and the statistics). Cleared when the groups change.
   var hidden = {}, groupKey = null;
+
+  // ---------- Colour per group, chosen by the user ----------
+  // Kept by name in a hidden field, so a sample keeps its colour in every figure and "Remember my inputs" covers it.
+  var COLORS = ['Blue', 'Teal', 'Orange', 'Purple', 'Yellow', 'Pink', 'Light blue', 'Brown', 'Green', 'Grey'], drawnKeys = [], colBox = null, colBtn = null;
+  function readPins(){
+    var out = {}, o = null;
+    try { o = JSON.parse(el('col_store').value || '{}'); } catch(e){}
+    if(o && typeof o === 'object') Object.keys(o).forEach(function(k){ var v = o[k]; if(typeof v === 'number' && v >= 0 && v < COLORS.length && v % 1 === 0) out[k] = v; });
+    return out;
+  }
+  function writePins(p){ var s = el('col_store'); s.value = Object.keys(p).length ? JSON.stringify(p) : ''; s.dispatchEvent(new Event('input', { bubbles: true })); }
+  function closeColors(){ if(colBox) colBox.remove(); colBox = colBtn = null; }
+  function openColors(btn){
+    var name = btn.getAttribute('data-col'), p = readPins()[comboKey(name)], r = btn.getBoundingClientRect();
+    closeColors(); colBtn = name;
+    colBox = document.createElement('div'); colBox.className = 'colbox'; colBox.setAttribute('role', 'group'); colBox.setAttribute('aria-label', 'Colour of ' + name);
+    colBox.innerHTML = COLORS.map(function(c, i){
+      return '<button type="button" data-pick="' + i + '" title="' + c + '" aria-label="' + c + '" aria-pressed="' + (p === i) + '" style="background:' + UI.seriesColor(i) + '"></button>';
+    }).join('') + '<button type="button" class="auto" data-pick="auto" aria-pressed="' + (p == null) + '">Automatic</button>';
+    document.body.appendChild(colBox);
+    colBox.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - colBox.offsetWidth - 8)) + 'px';
+    colBox.style.top = (r.bottom + window.scrollY + 4) + 'px';
+    colBox.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  }
+  document.addEventListener('click', function(ev){
+    var q = function(s){ return ev.target.closest ? ev.target.closest(s) : null; }, b = q('[data-col]'), k = q('[data-pick]');
+    if(k && colBox){
+      var name = colBtn, key = comboKey(name), pins = readPins(), v = k.getAttribute('data-pick');
+      delete pins[key];
+      if(v !== 'auto'){
+        // a colour is used once per figure: another group shown now gives it up; groups in other figures keep theirs
+        if(drawnKeys.indexOf(key) >= 0) drawnKeys.forEach(function(o){ if(pins[o] === Number(v)) delete pins[o]; });
+        pins[key] = Number(v);
+      }
+      closeColors(); writePins(pins);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-col]'), function(e){ if(e.getAttribute('data-col') === name) e.focus({ preventScroll: true }); });
+    }
+    else if(b){ if(colBtn === b.getAttribute('data-col')) closeColors(); else openColors(b); }
+    else if(q('[data-colreset]')) writePins({});
+    else if(!q('.colbox')) closeColors();
+  });
+  document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeColors(); });
   document.addEventListener('input', function(ev){
     var t = ev.target;
     if(t && t.type === 'checkbox' && t.hasAttribute('data-show')){ if(t.checked) delete hidden[t.getAttribute('data-show')]; else hidden[t.getAttribute('data-show')] = 1; }
@@ -509,7 +551,13 @@
     if(gk !== groupKey){ hidden = {}; groupKey = gk; }
     var rank = 0;
     // only groups that are really drawn take a colour, so a figure with few of many groups starts again at the first one
-    groups.forEach(function(g){ g.show = !hidden[g.name]; g.drawn = g.show && g.wells.length > 0; g.col = g.drawn ? rank++ : -1; });
+    // Order of choice: colours the user picked, then the reference, then the others in turn with what is left.
+    var pins = readPins(), taken = {};
+    groups.forEach(function(g){ g.show = !hidden[g.name]; g.drawn = g.show && g.wells.length > 0; g.col = -1; });
+    var byRank = [ref].concat(groups.filter(function(g){ return g !== ref; })).filter(function(g){ return g.drawn; });
+    byRank.forEach(function(g){ var p = pins[comboKey(g.name)]; if(p >= 0 && !taken[p]){ g.col = p; taken[p] = 1; } });
+    byRank.forEach(function(g){ if(g.col >= 0) return; while(taken[rank]) rank++; g.col = rank; taken[rank] = 1; });
+    drawnKeys = byRank.map(function(g){ return comboKey(g.name); });
     var gcol = function(g){ return g.drawn ? UI.seriesColor(g.col) : UI.mutedColor(); };
     figCol = {}; groups.forEach(function(g){ figCol[comboKey(g.name)] = gcol(g); });
     renderEditor(dCur.names, dCur.lay && dCur.lay.n ? dCur.lay.map : {});
@@ -540,8 +588,8 @@
     var grow = groups.map(function(g){
       var w = g === ref ? null : TK.welch(g.tm, ref.tm);
       g.d = g.mean - ref.mean; g.p = w ? w.p : NaN; g.ci = w ? w.ci : [NaN, NaN];
-      return ['<label class="pt"><input type="checkbox" data-show="' + UI.esc(g.name) + '" aria-label="Show ' + UI.esc(g.name) + ' in the figure"' + (g.show ? ' checked' : '') + '>' +
-              '<span class="gdot" style="background:' + gcol(g) + '"></span></label>' + (g.show ? '' : '<span class="muted">') + UI.esc(g.name) + (g.show ? '' : '</span>') + (g === ref ? ' <span class="meta">reference</span>' : ''), g.tm.length, '<b>' + fx(g.mean, 2) + '</b>', fx(g.sd, 2),
+      return ['<label class="pt"><input type="checkbox" data-show="' + UI.esc(g.name) + '" aria-label="Show ' + UI.esc(g.name) + ' in the figure"' + (g.show ? ' checked' : '') + '></label>' +
+              '<button type="button" class="gdot-btn" data-col="' + UI.esc(g.name) + '" title="Choose the colour of ' + UI.esc(g.name) + '" aria-label="Choose the colour of ' + UI.esc(g.name) + '"><span class="gdot" style="background:' + gcol(g) + '"></span></button>' + (g.show ? '' : '<span class="muted">') + UI.esc(g.name) + (g.show ? '' : '</span>') + (g === ref ? ' <span class="meta">reference</span>' : ''), g.tm.length, '<b>' + fx(g.mean, 2) + '</b>', fx(g.sd, 2),
               g === ref || !isFinite(g.d) ? '—' : sgn(g.d), isFinite(g.ci[0]) ? sgn(g.ci[0]) + ' to ' + sgn(g.ci[1]) : '—', pfmt(g.p)];
     });
     // every combination against each of its parts left out, where that group exists ("A + B" vs "A": what B adds)
@@ -568,7 +616,8 @@
     var off = cols.filter(function(c){ return c.off; });
     var curCols = cols.filter(function(c){ return c.plate === cur; });
     res.innerHTML = UI.table(['Group', 'n', 'Mean T<sub>m</sub> / °C', 'SD', 'ΔT<sub>m</sub> / °C', '95 % CI of ΔT<sub>m</sub>', 'p (Welch)'], grow, 'res pts') +
-      '<p class="muted" style="margin:6px 0 0; font-size:13px">Untick a group to take it out of the figure. It stays in the table and the statistics.</p>' + comboHtml + plateHtml +
+      '<p class="muted" style="margin:6px 0 0; font-size:13px">Untick a group to take it out of the figure. It stays in the table and the statistics. Click a colour dot to choose the colour of a group.' +
+        (Object.keys(pins).length ? ' <button type="button" class="linkbtn" data-colreset>Reset colours</button>' : '') + '</p>' + comboHtml + plateHtml +
       (usable[cur] ? plateMap(curCols, dCur.ignored, function(c){ return gcol(groups[c.gi]); }, multi ? 'Plate ' + (cur + 1) : '') : '') +
       UI.ptsBox('T<sub>m</sub> per well' + (off.length ? ' (' + off.length + ' left out)' : '') + '. Untick a well to leave it out.',
         UI.table(['Well', 'Group', 'T<sub>m</sub> derivative / °C', 'T<sub>m</sub> Boltzmann / °C'].concat(align ? ['T<sub>m</sub> aligned / °C'] : []).concat(['']), cols.map(function(c){
