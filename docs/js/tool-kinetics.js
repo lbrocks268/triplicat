@@ -62,7 +62,7 @@
     var smax = Math.max.apply(null, d.S.concat(d.xS)), smaxFit = Math.max.apply(null, d.S), gx = [], gy = [];
     for(var i = 0; i <= 200; i++){ var s = smax * i / 200; gx.push(s); gy.push(TK.mmModel(s, fit.params)); }
     var spec = { xlabel: '[S] / ' + su, ylabel: 'v / ' + vu, zeroX: true, zeroY: true, legend: true,
-      series: [{ kind: 'line', x: gx, y: gy, color: 0, label: 'Michaelis-Menten fit' }, { kind: 'points', x: d.S, y: d.v, color: 7, label: 'Data', hollow: true }]
+      series: [{ kind: 'line', x: gx, y: gy, color: 0, label: 'Michaelis-Menten fit' }, { kind: 'points', x: d.S, y: d.v, color: 9, label: 'Data', hollow: true }]
         .concat(d.xS.length ? [{ kind: 'points', x: d.xS, y: d.xv, color: 5, cross: true, label: 'Left out' }] : []),
       vlines: fit.Km > 0 && fit.Km < smax ? [{ x: fit.Km, color: 0, label: 'Km' }] : [] };
     UI.applyLabels(spec);

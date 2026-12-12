@@ -4,10 +4,11 @@
   var TK = window.TK;
 
   // ---------- Colours ----------
+  // Grey comes last: it also marks groups that are not in the figure. More than ten series repeat the colours dashed.
   var LIGHT = { bg: '#ffffff', text: '#15171c', faint: '#6f7383', grid: '#e6e3da', axis: '#b9b4a6',
-                series: ['#2747f5', '#0f9d7a', '#e0672b', '#a23bd6', '#b8930a', '#d6336c', '#3a8fb7', '#6b7280'] };
+                series: ['#2747f5', '#0f9d7a', '#e0672b', '#a23bd6', '#b8930a', '#d6336c', '#3a8fb7', '#7a3b12', '#6cae12', '#6b7280'] };
   var DARK  = { bg: 'transparent', text: '#eef0f5', faint: '#8b91a3', grid: '#262a36', axis: '#474d5e',
-                series: ['#8ea1ff', '#3fdcb2', '#ff9a62', '#c58cff', '#f0cf4a', '#ff7aa5', '#6cc5ee', '#a3a9b8'] };
+                series: ['#8ea1ff', '#3fdcb2', '#ff9a62', '#c58cff', '#f0cf4a', '#ff7aa5', '#6cc5ee', '#b0713f', '#9be23a', '#a3a9b8'] };
   function isDark(){
     var t = document.documentElement.getAttribute('data-theme');
     return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);

@@ -99,7 +99,7 @@
     });
     var spec = { xlabel: 'Protein / ' + unit, ylabel: 'A595', zeroX: true, legend: true,
       series: [{ kind: 'line', x: gx, y: gy, color: 0, label: quad ? 'Quadratic fit' : 'Linear fit' },
-               { kind: 'points', x: s.x, y: s.y, color: 7, label: 'Standards', hollow: true }].concat(
+               { kind: 'points', x: s.x, y: s.y, color: 9, label: 'Standards', hollow: true }].concat(
                s.xx.length ? [{ kind: 'points', x: s.xx, y: s.xy, color: 5, cross: true, label: 'Left out' }] : [],
                px.length ? [{ kind: 'points', x: px, y: py, color: 2, label: 'Samples (as measured)', r: 5 }] : []) };
     UI.applyLabels(spec);

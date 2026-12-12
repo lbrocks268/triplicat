@@ -194,6 +194,8 @@
     if(m && m[1]) return m[1].slice(0, m[2].length > 1 ? 1 : 2) + m[2];
     return g.slice(0, 4).trim() + '.';
   }
+  // Colours of the last figure by group, so the editor, the results and the figure agree. Grey = not in the figure.
+  var figCol = {};
   function renderEditor(names, layMap){
     var box = el('ped'); if(!box) return;
     var pos = names.map(wellKey).filter(Boolean), hint = el('ped_hint');
@@ -218,7 +220,7 @@
     var html = '<table class="plate ped-grid"><tr><th></th>' + pedN.map(function(n){ return '<th>' + n + '</th>'; }).join('') + '</tr>' + pedR.map(function(r){
       return '<tr><th>' + r + '</th>' + pedN.map(function(n){
         var k = r + n; if(!have[k]) return '<td></td>';
-        var g = layMap[k], st = g ? ' style="--c:' + UI.seriesColor(order.indexOf(g)) + '"' : '';
+        var g = layMap[k], st = g ? ' style="--c:' + ((names.length && figCol[comboKey(g)]) || UI.seriesColor(order.indexOf(g))) + '"' : '';
         return '<td><button type="button" class="pw' + (g ? '' : ' unset') + '" data-w="' + k + '"' + st + ' title="' + k + (g ? ': ' + UI.esc(g) : ': empty') + '">' +
           '<span>' + k + '</span><b>' + (g ? UI.esc(shortName(g)) : '&nbsp;') + '</b></button></td>';
       }).join('') + '</tr>';
@@ -506,28 +508,31 @@
     var gk = groups.map(function(g){ return g.name; }).join('|');
     if(gk !== groupKey){ hidden = {}; groupKey = gk; }
     var rank = 0;
-    groups.forEach(function(g){ g.show = !hidden[g.name]; g.ci = g.show ? rank++ : -1; });
-    var gcol = function(g){ return g.show ? UI.seriesColor(g.ci) : UI.mutedColor(); };
+    // only groups that are really drawn take a colour, so a figure with few of many groups starts again at the first one
+    groups.forEach(function(g){ g.show = !hidden[g.name]; g.drawn = g.show && g.wells.length > 0; g.col = g.drawn ? rank++ : -1; });
+    var gcol = function(g){ return g.drawn ? UI.seriesColor(g.col) : UI.mutedColor(); };
+    figCol = {}; groups.forEach(function(g){ figCol[comboKey(g.name)] = gcol(g); });
+    renderEditor(dCur.names, dCur.lay && dCur.lay.n ? dCur.lay.map : {});
     var mk = function(k, ylabel){
       var series = [];
       if(meanMode){
         groups.forEach(function(g){
           if(!g.show || g.wells.length < 2) return;
-          series.push({ kind: 'band', x: G, y: g.curve[k].map(function(v, j){ return v - g.curveSd[k][j]; }), y2: g.curve[k].map(function(v, j){ return v + g.curveSd[k][j]; }), color: g.ci });
+          series.push({ kind: 'band', x: G, y: g.curve[k].map(function(v, j){ return v - g.curveSd[k][j]; }), y2: g.curve[k].map(function(v, j){ return v + g.curveSd[k][j]; }), color: g.col });
         });
         groups.forEach(function(g){
-          if(g.show && g.wells.length) series.push({ kind: 'line', x: G, y: g.curve[k], color: g.ci, label: g.name + ' (n = ' + g.wells.length + ')', width: 2.2 });
+          if(g.drawn) series.push({ kind: 'line', x: G, y: g.curve[k], color: g.col, label: g.name + ' (n = ' + g.wells.length + ')', width: 2.2 });
         });
       } else {
-        cols.forEach(function(c){ if(c.off && groups[c.gi].show) series.push({ kind: 'line', x: c.Tx, y: c[k], muted: true, dash: '5 4', label: 'left out', width: 1.3, opacity: 0.8 }); });
-        cols.forEach(function(c){ if(!c.off && groups[c.gi].show) series.push({ kind: 'line', x: c.Tx, y: c[k], color: groups[c.gi].ci, label: c.group, width: 1.7, opacity: 0.9 }); });
+        cols.forEach(function(c){ if(c.off && groups[c.gi].drawn) series.push({ kind: 'line', x: c.Tx, y: c[k], muted: true, dash: '5 4', label: 'left out', width: 1.3, opacity: 0.8 }); });
+        cols.forEach(function(c){ if(!c.off && groups[c.gi].drawn) series.push({ kind: 'line', x: c.Tx, y: c[k], color: groups[c.gi].col, label: c.group, width: 1.7, opacity: 0.9 }); });
       }
       return { xlabel: align ? 'Temperature, aligned / °C' : 'Temperature / °C', ylabel: ylabel, height: 330, legend: true, series: series,
-        vlines: groups.filter(function(g){ return g.show; }).map(function(g){ return { x: TK.mean(g.tm), color: g.ci }; }) };
+        vlines: groups.filter(function(g){ return g.drawn; }).map(function(g){ return { x: TK.mean(g.tm), color: g.col }; }) };
     };
     var spec = mk(fKey, norm ? 'Normalised fluorescence' : 'Fluorescence'), spec2 = mk(dKey, norm ? 'dF/dT (normalised)' : 'dF/dT');
     UI.applyLabels(spec); UI.applyLabels(spec2, { x: 'f_x', y: 'f_y2' });
-    plotBox.innerHTML = UI.plot(spec) || '<div class="empty">No group is ticked for the figure. Tick at least one in the table.</div>'; plot2.innerHTML = UI.plot(spec2);
+    plotBox.innerHTML = UI.plot(spec) || '<div class="empty">No group to show. Tick at least one group in the table and keep at least one of its wells.</div>'; plot2.innerHTML = UI.plot(spec2);
     // means first: the shift of every group needs the reference mean, wherever the reference sits in the list
     groups.forEach(function(g){ g.mean = TK.mean(g.tm); g.sd = TK.sd(g.tm); });
     var sgn = function(v){ return isFinite(v) ? (v >= 0 ? '+' : '') + v.toFixed(2) : '—'; };
@@ -597,8 +602,8 @@
     }
     var odd = cols.filter(function(c){ return c.odd; });
     if(odd.length) n.push({ warn: true, text: odd.map(function(c){ return UI.esc(c.name) + ' (' + fx(c.tm, 1) + ' °C)'; }).join(', ') + (odd.length > 1 ? ' are' : ' is') + ' more than ' + OUTLIER + ' °C away from the median of ' + (odd.length > 1 ? 'their groups' : 'its group') + '. If the well failed, untick it in the table above.' });
-    if(off.length) n.push({ text: off.length + ' well(s) left out (' + off.map(function(c){ return UI.esc(c.name); }).join(', ') + '). They are left out of means, SD, ΔT<sub>m</sub> and p values' + (meanMode ? ' and the mean curves' : ' and drawn grey and dashed') + '. Say so in your methods.' });
-    if(groups.some(function(g){ return !g.wells.length; })) n.push({ warn: true, text: 'All wells of a group are left out, so that group has no result.' });
+    if(off.length) n.push({ text: off.length + ' well(s) left out (' + off.map(function(c){ return UI.esc(c.name); }).join(', ') + '). They are left out of means, SD, ΔT<sub>m</sub> and p values' + (meanMode ? ' and the mean curves' : off.some(function(c){ return groups[c.gi].drawn; }) ? ' and drawn grey and dashed' : '') + '. Say so in your methods.' });
+    if(groups.some(function(g){ return !g.wells.length; })) n.push({ warn: true, text: 'All wells of a group are left out, so that group has no result and is not in the figure.' });
     var step = NaN;
     D.forEach(function(d, i){
       if(!usable[i]) return;
