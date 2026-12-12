@@ -522,7 +522,7 @@
         cols.forEach(function(c){ if(c.off && groups[c.gi].show) series.push({ kind: 'line', x: c.Tx, y: c[k], muted: true, dash: '5 4', label: 'left out', width: 1.3, opacity: 0.8 }); });
         cols.forEach(function(c){ if(!c.off && groups[c.gi].show) series.push({ kind: 'line', x: c.Tx, y: c[k], color: groups[c.gi].ci, label: c.group, width: 1.7, opacity: 0.9 }); });
       }
-      return { xlabel: align ? 'Temperature, aligned / °C' : 'Temperature / °C', ylabel: ylabel, height: 330, legend: true, legendLeft: true, series: series,
+      return { xlabel: align ? 'Temperature, aligned / °C' : 'Temperature / °C', ylabel: ylabel, height: 330, legend: true, series: series,
         vlines: groups.filter(function(g){ return g.show; }).map(function(g){ return { x: TK.mean(g.tm), color: g.ci }; }) };
     };
     var spec = mk(fKey, norm ? 'Normalised fluorescence' : 'Fluorescence'), spec2 = mk(dKey, norm ? 'dF/dT (normalised)' : 'dF/dT');
@@ -626,6 +626,16 @@
 
   UI.wire({ run: run, demo: function(){ el('in').value = demo(); el('lay').value = DEMO_LAY; },
     actions: {
+      // the window around the transitions of the groups in the figure, kept inside the measured range
+      zoomtm: function(){
+        if(!last) return;
+        var tm = last.groups.filter(function(g){ return g.show && isFinite(g.mean); }).map(function(g){ return g.mean; }), T = finite(last.d.T);
+        if(!tm.length) return;
+        // the user's own margins; an empty or unreadable field falls back to the default
+        var margin = function(id, d){ var e = el(id), v = Math.abs(TK.toNum(e.value, ';')); if(!isFinite(v)){ v = d; e.value = d; } return v; };
+        var lo = margin('f_tmlo', 15), hi = margin('f_tmhi', 8);
+        UI.setRange(String(Math.max(Math.floor(Math.min.apply(null, tm) - lo), Math.min.apply(null, T))), String(Math.min(Math.ceil(Math.max.apply(null, tm) + hi), Math.max.apply(null, T))));
+      },
       svg: function(){ if(last){ UI.downloadSVG('melting-curves.svg', last.spec); UI.downloadSVG('melting-derivative.svg', last.spec2); } },
       png: function(){ if(last){ UI.downloadPNG('melting-curves.png', last.spec); setTimeout(function(){ UI.downloadPNG('melting-derivative.png', last.spec2); }, 400); } },
       csv: function(){ if(!last) return;

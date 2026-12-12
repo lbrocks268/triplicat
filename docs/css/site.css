@@ -360,6 +360,14 @@ h2.sub{font-family:var(--display); font-size:24px; letter-spacing:-.02em; margin
 .tool-foot{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px;}
 .plotcard{padding:14px 14px 8px;}
 .plotcard svg{display:block; width:100%; height:auto;}
+.plotcard svg[data-zoom]{cursor:crosshair; touch-action:pan-y; user-select:none; -webkit-user-select:none;}
+.plotcard .zoombox{fill:var(--accent); opacity:.16;}
+.figbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px; font-size:13px;}
+.figbar[hidden], .figbar [hidden]{display:none;}
+.figbar select{width:auto; font:13px var(--sans); padding:6px 8px; border-radius:10px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);}
+.figbar .figzoom{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.figbar .tmwin{display:inline-flex; align-items:center; gap:4px;}
+.figbar .tmwin input{width:42px; font:13px var(--sans); padding:6px; text-align:center; border-radius:10px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);}
 .plotcard #out_plot2{border-top:1px solid var(--border); margin-top:6px; padding-top:8px;}
 .empty{display:grid; place-items:center; min-height:260px; text-align:center; color:var(--text-faint); font-size:14.5px; padding:20px;}
 .calc-tbl.res{font-size:13.5px;} .calc-tbl.res td{padding:9px 12px 9px 0;} .calc-tbl.res td b{color:var(--accent-strong); font-weight:600;}

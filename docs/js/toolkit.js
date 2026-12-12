@@ -35,15 +35,26 @@
 
   /* spec: { xlabel, ylabel, series: [{ kind: 'points'|'line'|'band', x, y, y2 (band: upper edge), color (index), muted (grey),
              label, dash, width, hollow, opacity }],
-             vlines: [{ x, color, label }], zeroX, zeroY, height,
+             vlines: [{ x, color, label }], zeroX, zeroY, height, legend (show it even for one entry),
+             legendPos: 'below' (default) | 'top left' | 'top right' | 'bottom left' | 'bottom right' | 'none', legendSize (font size),
              xmin, xmax (optional fixed x range; data outside are clipped and do not set the y range) } */
-  var clipN = 0;
+  var clipN = 0, ruler = null;
+  function textWidth(t, size){
+    if(!ruler) ruler = document.createElement('canvas').getContext('2d');
+    ruler.font = size + 'px Helvetica, Arial, sans-serif';
+    return ruler.measureText(t).width;
+  }
   function plot(spec, pal){
     pal = pal || screenPalette();
     var seen = {}, items = [];
     spec.series.forEach(function(s){ if(s.label && s.kind !== 'band' && !seen[s.label]){ seen[s.label] = 1; items.push(s); } });
-    var below = items.length > 6, LH = below ? Math.ceil(items.length / 4) * 18 + 12 : 0;
-    var W = 720, T = spec.title ? 46 : 16, H = (spec.height || 420) + (spec.title ? 30 : 0) + LH, L = 64, R = 18, B = 52 + LH;
+    var W = 720, L = 64, R = 18, pos = spec.legendPos || 'below', fs = spec.legendSize || 12.5, k = fs / 12.5, rowH = 18 * k;
+    var showLeg = pos !== 'none' && (items.length > 1 || (spec.legend && items.length > 0)), below = showLeg && pos === 'below';
+    // column width from the longest name, so long sample names never run into each other
+    var cw = Math.max.apply(null, [0].concat(items.map(function(s){ return textWidth(s.label, fs); }))) + 43 * k;
+    var ncol = Math.max(1, Math.min(items.length, Math.floor((W - L - R + 18 * k) / cw)));
+    var LH = below ? Math.ceil(items.length / ncol) * rowH + 12 : 0;
+    var T = spec.title ? 46 : 16, H = (spec.height || 420) + (spec.title ? 30 : 0) + LH, B = 52 + LH;
     var xlo = isFinite(spec.xmin) ? spec.xmin : -Infinity, xhi = isFinite(spec.xmax) ? spec.xmax : Infinity;
     if(!(xhi > xlo)){ xlo = -Infinity; xhi = Infinity; }
     var xs = [], ys = [];
@@ -72,7 +83,8 @@
     var py = function(v){ return H - B - (v - y0) / (y1 - y0) * (H - T - B); };
     var f = function(v){ return (Math.round(v * 100) / 100).toString(); };
     var font = 'font-family="Helvetica, Arial, sans-serif"';
-    var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img">';
+    var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img"' +
+      (pal.bg === 'transparent' ? ' data-zoom="' + [x0, x1, L, W - R, T, H - B, W].join(' ') + '"' : '') + '>';   // screen only, read by the drag zoom
     if(pal.bg !== 'transparent') o += '<rect width="' + W + '" height="' + H + '" fill="' + pal.bg + '"/>';
     yt.forEach(function(v){
       o += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + f(py(v)) + '" y2="' + f(py(v)) + '" stroke="' + pal.grid + '" stroke-width="1"/>' +
@@ -134,17 +146,24 @@
     var brand = document.body.getAttribute('data-brand');
     if(brand && !spec.noMark) o += '<text x="' + (W - R) + '" y="' + (H - LH - 8) + '" text-anchor="end" font-size="10.5" fill="' + pal.faint + '" opacity=".85" ' + font + '>made with ' + esc(brand) + '</text>';
     if(spec.title) o += '<text x="' + ((L + W - R) / 2) + '" y="24" text-anchor="middle" font-size="16" font-weight="600" fill="' + pal.text + '" ' + font + '>' + esc(spec.title) + '</text>';
-    // legend
-    if(items.length > 1 || spec.legend){
-      var lx0 = spec.legendLeft ? L + 14 : W - R - 150, ly = spec.legendBottom ? H - B - 14 - items.length * 18 : T + 10, cw = (W - L - R) / 4;
-      if(below){ lx0 = L; ly = H - LH + 10; }
+    // legend: centred under the figure (default), or in a corner of the plot area on a see-through box (it must not hide curves)
+    if(showLeg){
+      var lx0, ly;
+      if(below){ lx0 = L + Math.max(0, (W - L - R - (ncol * cw - 18 * k)) / 2); ly = H - LH + 10 * k; }
+      else {
+        var bw = cw - 18 * k + 16, bh = items.length * rowH + 8;
+        var bx = /left/.test(pos) ? L + 8 : W - R - 8 - bw, by = /top/.test(pos) ? T + 6 : H - B - 8 - bh;
+        o += '<rect x="' + f(bx) + '" y="' + f(by) + '" width="' + f(bw) + '" height="' + f(bh) + '" rx="4" opacity=".5" ' +
+             (pal.bg === 'transparent' ? 'style="fill:var(--surface)"' : 'fill="' + pal.bg + '"') + '/>';
+        lx0 = bx + 8; ly = by + 4 + rowH / 2;
+      }
       items.forEach(function(s, i){
-        var c = colorOf(s), y = below ? ly + Math.floor(i / 4) * 18 : ly + i * 18, lx = below ? lx0 + (i % 4) * cw : lx0;
+        var c = colorOf(s), y = ly + (below ? Math.floor(i / ncol) : i) * rowH, lx = lx0 + (below ? (i % ncol) * cw : 0), m = lx + 9 * k, q = 4 * k;
         o += (s.kind === 'line'
-          ? '<line x1="' + lx + '" x2="' + (lx + 18) + '" y1="' + y + '" y2="' + y + '" stroke="' + c + '" stroke-width="2.4"' + (dashOf(s) ? ' stroke-dasharray="' + dashOf(s) + '"' : '') + '/>'
-          : s.cross ? '<path d="M' + (lx + 5) + ' ' + (y - 4) + 'L' + (lx + 13) + ' ' + (y + 4) + 'M' + (lx + 5) + ' ' + (y + 4) + 'L' + (lx + 13) + ' ' + (y - 4) + '" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/>'
-          : '<circle cx="' + (lx + 9) + '" cy="' + y + '" r="4" fill="' + (s.hollow ? 'none' : c) + '" stroke="' + c + '" stroke-width="1.8"/>') +
-          '<text x="' + (lx + 25) + '" y="' + (y + 4) + '" font-size="12.5" fill="' + pal.text + '" ' + font + '>' + esc(s.label) + '</text>';
+          ? '<line x1="' + f(lx) + '" x2="' + f(lx + 18 * k) + '" y1="' + f(y) + '" y2="' + f(y) + '" stroke="' + c + '" stroke-width="2.4"' + (dashOf(s) ? ' stroke-dasharray="' + dashOf(s) + '"' : '') + '/>'
+          : s.cross ? '<path d="M' + f(m - q) + ' ' + f(y - q) + 'L' + f(m + q) + ' ' + f(y + q) + 'M' + f(m - q) + ' ' + f(y + q) + 'L' + f(m + q) + ' ' + f(y - q) + '" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/>'
+          : '<circle cx="' + f(m) + '" cy="' + f(y) + '" r="' + f(q) + '" fill="' + (s.hollow ? 'none' : c) + '" stroke="' + c + '" stroke-width="1.8"/>') +
+          '<text x="' + f(lx + 25 * k) + '" y="' + f(y + 4.2 * k) + '" font-size="' + fs + '" fill="' + pal.text + '" ' + font + '>' + esc(s.label) + '</text>';
       });
     }
     return o + '</svg>';
@@ -163,7 +182,55 @@
     var a = num('f_xmin'), b = num('f_xmax');
     if(isFinite(a)) spec.xmin = a;
     if(isFinite(b)) spec.xmax = b;
+    var lp = document.getElementById('f_leg'), ls = document.getElementById('f_legsize');
+    if(lp) spec.legendPos = lp.value;
+    if(ls) spec.legendSize = Number(ls.value);
     return spec;
+  }
+
+  // ---------- Zoom ----------
+  // The zoom only fills the fields "X axis from/to"; plot, export and "Remember my inputs" follow from those.
+  function setRange(a, b){
+    var e = document.getElementById('f_xmin'), g = document.getElementById('f_xmax'); if(!e || !g) return;
+    e.value = a; g.value = b;
+    g.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  // Drag across a figure to zoom into that x range, double-click for the whole range
+  function wireZoom(){
+    var z = null;
+    var at = function(ev){ var r = z.svg.getBoundingClientRect(); return Math.min(z.r, Math.max(z.l, (ev.clientX - r.left) / r.width * z.w)); };
+    var end = function(){ if(z && z.box) z.box.remove(); z = null; };
+    document.addEventListener('pointerdown', function(ev){
+      var svg = ev.target.closest ? ev.target.closest('svg[data-zoom]') : null;
+      if(!svg || ev.button !== 0 || !ev.isPrimary) return;
+      var d = svg.getAttribute('data-zoom').split(' ').map(Number);
+      z = { svg: svg, x0: d[0], x1: d[1], l: d[2], r: d[3], t: d[4], b: d[5], w: d[6] };
+      z.a = z.e = at(ev);
+    });
+    document.addEventListener('pointermove', function(ev){
+      if(!z || !ev.isPrimary) return;
+      z.e = at(ev);
+      if(!z.box){
+        if(Math.abs(z.e - z.a) < 4) return;
+        z.box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        z.box.setAttribute('class', 'zoombox'); z.box.setAttribute('y', z.t); z.box.setAttribute('height', z.b - z.t);
+        z.svg.appendChild(z.box);
+      }
+      z.box.setAttribute('x', Math.min(z.a, z.e)); z.box.setAttribute('width', Math.abs(z.e - z.a));
+    });
+    document.addEventListener('pointerup', function(ev){
+      if(!z || !ev.isPrimary) return;
+      var q = z, lo = Math.min(q.a, q.e), hi = Math.max(q.a, q.e); end();
+      if(hi - lo < 12) return;   // a click or a twitch, not a range
+      var val = function(p){ return q.x0 + (p - q.l) / (q.r - q.l) * (q.x1 - q.x0); };
+      var step = Math.pow(10, Math.floor(Math.log10(val(hi) - val(lo))) - 1);
+      var rnd = function(v){ return String(Number((Math.round(v / step) * step).toPrecision(12))); };
+      // an end dragged to the edge of the figure keeps its setting
+      setRange(lo <= q.l ? el('f_xmin').value : rnd(val(lo)), hi >= q.r ? el('f_xmax').value : rnd(val(hi)));
+    });
+    document.addEventListener('pointercancel', end);
+    document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') end(); });
+    document.addEventListener('dblclick', function(ev){ if(ev.target.closest && ev.target.closest('svg[data-zoom]')) setRange('', ''); });
   }
 
   // ---------- Downloads ----------
@@ -227,7 +294,7 @@
   // nothing else. Unticking deletes them. Left-out wells and points are not kept.
   var MEM = 'triplicat-inputs:' + location.pathname, MEM_ON = 'triplicat-remember';
   function memFields(){
-    return Array.prototype.slice.call(document.querySelectorAll('.tool-in input[id], .tool-in textarea[id], .tool-in select[id]'))
+    return Array.prototype.slice.call(document.querySelectorAll('.tool-in input[id], .tool-in textarea[id], .tool-in select[id], .figbar select[id], .figbar input[id]'))
       .filter(function(e){ return e.type !== 'file' && e.id !== 'remember'; });
   }
   function memOn(){ try { return localStorage.getItem(MEM_ON) === '1'; } catch(e){ return false; } }
@@ -254,6 +321,11 @@
     var saveTimer = null;
     var run = function(){
       try { opts.run(); } catch(e){ console.error(e); if(opts.fail) opts.fail(e); }
+      var bar = el('figbar');
+      if(bar){
+        bar.hidden = !document.querySelector('#out_plot svg');
+        el('zoom_all').hidden = !(el('f_xmin').value.trim() || el('f_xmax').value.trim());
+      }
       clearTimeout(saveTimer); saveTimer = setTimeout(memSave, 400);
     };
     var rem = el('remember');
@@ -283,11 +355,16 @@
         }
       }
     });
+    // new margins around the Tm (thermal shift) apply on Enter or when leaving the field
+    document.addEventListener('change', function(ev){
+      if(/^f_tm(lo|hi)$/.test(ev.target.id) && opts.actions && opts.actions.zoomtm) opts.actions.zoomtm();
+    });
     document.addEventListener('click', function(ev){
       var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
       if(!t) return;
       var act = t.getAttribute('data-act');
       if(act === 'demo'){ opts.demo(); run(); }
+      else if(act === 'zoomall') setRange('', '');
       else if(act === 'clear'){ (t.getAttribute('data-target') || '').split(',').forEach(function(id){ if(el(id)) el(id).value = ''; }); run(); }
       else if(act === 'pro'){
         var box = el('pro'); box.hidden = !box.hidden;
@@ -296,6 +373,7 @@
       }
       else if(opts.actions && opts.actions[act]) opts.actions[act]();
     });
+    wireZoom();
     var th = el('theme'); if(th) th.addEventListener('click', function(){ setTimeout(run, 0); });
     if(window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', run); } catch(e){}
     run();
@@ -307,6 +385,6 @@
   }
 
   window.TKUI = { plot: plot, downloadText: downloadText, downloadSVG: downloadSVG, downloadPNG: downloadPNG, csv: csv,
-                  el: el, table: table, notes: notes, wire: wire, esc: esc, applyLabels: applyLabels,
+                  el: el, table: table, notes: notes, wire: wire, esc: esc, applyLabels: applyLabels, setRange: setRange,
                   exclusions: exclusions, check: check, ptsBox: ptsBox, pointGrid: pointGrid, seriesColor: seriesColor, mutedColor: mutedColor, exampleHint: exampleHint };
 })();

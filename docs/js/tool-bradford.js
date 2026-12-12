@@ -97,7 +97,7 @@
       rows.push([UI.esc(m.name), TK.sig(a, 4), m.A.length > 1 ? TK.sig(TK.sd(m.A), 2) : '—', m.A.length, TK.sig(c, 4), TK.sig(m.dil, 4),
                  '<b>' + TK.sig(m.final, 4) + '</b>', flag ? '<span class="flag">' + flag + '</span>' : 'ok']);
     });
-    var spec = { xlabel: 'Protein / ' + unit, ylabel: 'A595', zeroX: true, legend: true, legendLeft: true,
+    var spec = { xlabel: 'Protein / ' + unit, ylabel: 'A595', zeroX: true, legend: true,
       series: [{ kind: 'line', x: gx, y: gy, color: 0, label: quad ? 'Quadratic fit' : 'Linear fit' },
                { kind: 'points', x: s.x, y: s.y, color: 7, label: 'Standards', hollow: true }].concat(
                s.xx.length ? [{ kind: 'points', x: s.xx, y: s.xy, color: 5, cross: true, label: 'Left out' }] : [],

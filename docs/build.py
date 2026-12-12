@@ -346,6 +346,15 @@ def tool(fname, title, desc, h1, lead, inputs, options, script, second_plot=Fals
            + (opt("Y axis label (derivative)", text_in("f_y2", "")) if second_plot else "")
            + opt("X axis from", '<input id="f_xmin" type="text" inputmode="decimal" autocomplete="off" placeholder="auto" style="text-align:left">')
            + opt("X axis to", '<input id="f_xmax" type="text" inputmode="decimal" autocomplete="off" placeholder="auto" style="text-align:left">'))
+    figbar = ('<div class="figbar" id="figbar" hidden><label for="f_leg">Legend</label><select id="f_leg"><option value="below">below the figure</option>'
+              '<option value="top left">top left</option><option value="top right">top right</option><option value="bottom left">bottom left</option>'
+              '<option value="bottom right">bottom right</option><option value="none">none</option></select>'
+              '<select id="f_legsize" aria-label="Legend size"><option value="10.5">small</option><option value="12.5" selected>normal</option><option value="15.5">large</option></select>'
+              '<span class="figzoom">' + ('<button class="chip" type="button" data-act="zoomtm" title="From below the lowest to above the highest mean Tm in the figure, rounded to whole degrees">Around T<sub>m</sub></button>'
+                 '<span class="tmwin">&minus;<input id="f_tmlo" type="text" inputmode="decimal" autocomplete="off" value="15" aria-label="Degrees below the lowest Tm">'
+                 '+<input id="f_tmhi" type="text" inputmode="decimal" autocomplete="off" value="8" aria-label="Degrees above the highest Tm"> °C</span>' if second_plot else "")
+              + '<button class="chip" type="button" data-act="zoomall" id="zoom_all" hidden>Whole range</button></span>'
+              '<span class="muted">Drag across the figure to zoom. Downloads show the same section.</span></div>')
     dl = ('<button class="chip" type="button" data-act="svg">Figure SVG</button><button class="chip" type="button" data-act="png">Figure PNG</button>'
           '<button class="chip" type="button" data-act="csv">Results CSV</button>'
           + ('<button class="chip" type="button" data-act="r">R script</button>' if rscript else ""))
@@ -357,15 +366,15 @@ def tool(fname, title, desc, h1, lead, inputs, options, script, second_plot=Fals
   <section class="card tool-in" aria-label="Data">
     {inputs}
     <div class="calc-grid" style="margin-top:14px">{options}</div>
-    <details class="figopts"><summary>Figure labels</summary><div class="calc-grid">{fig}</div>
-    <p class="muted" style="margin:8px 0 0">Leave a field empty to use the default shown in grey. The axis range only changes the figure, not the calculation.</p></details>
+    <details class="figopts"><summary>Figure labels and axis range</summary><div class="calc-grid">{fig}</div>
+    <p class="muted" style="margin:8px 0 0">Leave a field empty to use the default shown in grey. The axis range only changes the figure, not the calculation. You can also set it by dragging across the figure.</p></details>
     <div class="tool-foot"><button class="chip quiet" type="button" data-act="clear" data-target="{clear}">Clear</button>
     <span class="muted">Your data stays in this browser tab.</span></div>
     <label class="remember"><input type="checkbox" id="remember"> Remember my inputs in this browser (stored only on this device, untick to delete)</label>
     <p class="muted send-example">File from your instrument not read correctly? <a class="send-ex" href="mailto:{LEGAL["email"]}?subject={quote("Triplicat file example (" + h1 + ")")}&amp;body={quote("Instrument and software version:" + chr(10) + "What went wrong:" + chr(10) + chr(10) + "(Please attach the file. Only send data you are allowed to share.)")}">Send me an example</a> with the name of the instrument, and I will add the format. Only send data you are allowed to share.</p>
   </section>
   <section class="tool-out" aria-label="Results" aria-live="polite">
-    <div class="card plotcard"><div id="out_plot"></div>{'<div id="out_plot2"></div>' if second_plot else ''}</div>
+    <div class="card plotcard">{figbar}<div id="out_plot"></div>{'<div id="out_plot2"></div>' if second_plot else ''}</div>
     <div class="card"><div id="out_res"></div><div id="out_notes"></div>
       <div class="dl" id="dl" hidden><span class="meta">Download</span>{dl}<button class="chip pro" type="button" data-act="pro" aria-controls="pro">Without watermark</button></div>
       <div class="pro-box" id="pro" hidden><span class="pill">Pro &middot; planned</span>
