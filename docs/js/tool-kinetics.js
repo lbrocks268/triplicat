@@ -88,12 +88,12 @@
 
   UI.wire({ run: run, demo: function(){ el('in').value = DEMO; },
     actions: {
-      svg: function(){ if(last) UI.downloadSVG('michaelis-menten.svg', last.spec); },
-      png: function(){ if(last) UI.downloadPNG('michaelis-menten.png', last.spec); },
+      svg: function(){ if(last) UI.downloadSVG(UI.fileName('michaelis-menten.svg', '.svg'), last.spec); },
+      png: function(){ if(last) UI.downloadPNG(UI.fileName('michaelis-menten.png', '.png'), last.spec); },
       csv: function(){ if(!last) return; var f = last.fit;
-        UI.downloadText('michaelis-menten-results.csv', UI.csv([['parameter', 'estimate', 'se', 'ci95_low', 'ci95_high', 'unit'],
+        UI.downloadText(UI.fileName('michaelis-menten-results.csv', '-results.csv'), UI.csv([['parameter', 'estimate', 'se', 'ci95_low', 'ci95_high', 'unit'],
           ['Vmax', f.Vmax, f.se[0], f.ci[0][0], f.ci[0][1], last.vu], ['Km', f.Km, f.se[1], f.ci[1][0], f.ci[1][1], last.su],
           ['R2', f.r2, '', '', '', ''], ['n', f.n, '', '', '', ''], ['left_out', last.d.xS.length, '', '', '', '']]), 'text/csv'); },
-      r: function(){ if(last) UI.downloadText('michaelis-menten.R', rscript(last.d, last.su, last.vu)); }
+      r: function(){ if(last) UI.downloadText(UI.fileName('michaelis-menten.R', '.R'), rscript(last.d, last.su, last.vu)); }
     } });
 })();

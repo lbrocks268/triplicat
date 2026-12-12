@@ -121,13 +121,13 @@
 
   UI.wire({ run: run, demo: function(){ el('in').value = DEMO_STD; el('in2').value = DEMO_SMP; },
     actions: {
-      svg: function(){ if(last) UI.downloadSVG('bradford.svg', last.spec); },
-      png: function(){ if(last) UI.downloadPNG('bradford.png', last.spec); },
+      svg: function(){ if(last) UI.downloadSVG(UI.fileName('bradford.svg', '.svg'), last.spec); },
+      png: function(){ if(last) UI.downloadPNG(UI.fileName('bradford.png', '.png'), last.spec); },
       csv: function(){ if(!last) return;
         var rows = [['sample', 'mean_A', 'sd_A', 'n', 'measured_' + last.unit, 'dilution', 'result_' + last.unit, 'range']];
         last.smp.forEach(function(m){ rows.push([m.name, m.mean, m.A.length > 1 ? TK.sd(m.A) : '', m.A.length, m.conc, m.dil, m.final, m.flag || 'ok']); });
         rows.push([]); rows.push(['model', last.quad ? 'quadratic' : 'linear']); rows.push(['coefficients'].concat(last.fit.coef)); rows.push(['R2', last.fit.r2]); rows.push(['standards_left_out', last.s.xx.length]);
-        UI.downloadText('bradford-results.csv', UI.csv(rows), 'text/csv'); },
-      r: function(){ if(last) UI.downloadText('bradford.R', rscript(last.s, last.quad, last.unit, last.smp)); }
+        UI.downloadText(UI.fileName('bradford-results.csv', '-results.csv'), UI.csv(rows), 'text/csv'); },
+      r: function(){ if(last) UI.downloadText(UI.fileName('bradford.R', '.R'), rscript(last.s, last.quad, last.unit, last.smp)); }
     } });
 })();

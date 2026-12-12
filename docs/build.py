@@ -376,7 +376,7 @@ def tool(fname, title, desc, h1, lead, inputs, options, script, second_plot=Fals
   <section class="tool-out" aria-label="Results" aria-live="polite">
     <div class="card plotcard">{figbar}<div id="out_plot"></div>{'<div id="out_plot2"></div>' if second_plot else ''}</div>
     <div class="card"><div id="out_res"></div><div id="out_notes"></div>
-      <div class="dl" id="dl" hidden><span class="meta">Download</span>{dl}<button class="chip pro" type="button" data-act="pro" aria-controls="pro">Without watermark</button></div>
+      <div class="dl" id="dl" hidden><span class="dl-name"><label class="meta" for="f_file">File name</label><input id="f_file" type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="optional, e.g. run 1"></span><span class="meta">Download</span>{dl}<button class="chip pro" type="button" data-act="pro" aria-controls="pro">Without watermark</button></div>
       <div class="pro-box" id="pro" hidden><span class="pill">Pro &middot; planned</span>
         <p>Downloads are free and carry a small &ldquo;made with {BRAND}&rdquo; mark. A paid Pro version is planned with:</p>
         <ul><li>figures without the mark, in print resolution</li><li>a report with the methods text for your thesis</li><li>several files in one go</li><li>more models, such as substrate inhibition</li></ul>

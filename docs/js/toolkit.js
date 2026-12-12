@@ -234,6 +234,12 @@
   }
 
   // ---------- Downloads ----------
+  // File name for a download: the user's own name plus a suffix (which file it is), or the default if the field is empty
+  function fileName(def, suffix){
+    var e = document.getElementById('f_file');
+    var v = (e ? e.value : '').replace(/[\\\/:*?"<>|\u0000-\u001f]/g, '-').trim().replace(/\.(svg|png|csv|r)$/i, '').replace(/^[.\s]+|[.\s]+$/g, '');
+    return v ? v + suffix : def;
+  }
   function download(name, blob){
     var a = document.createElement('a'), url = URL.createObjectURL(blob);
     a.href = url; a.download = name; document.body.appendChild(a); a.click();
@@ -385,6 +391,6 @@
   }
 
   window.TKUI = { plot: plot, downloadText: downloadText, downloadSVG: downloadSVG, downloadPNG: downloadPNG, csv: csv,
-                  el: el, table: table, notes: notes, wire: wire, esc: esc, applyLabels: applyLabels, setRange: setRange,
+                  el: el, table: table, notes: notes, wire: wire, esc: esc, applyLabels: applyLabels, setRange: setRange, fileName: fileName,
                   exclusions: exclusions, check: check, ptsBox: ptsBox, pointGrid: pointGrid, seriesColor: seriesColor, mutedColor: mutedColor, exampleHint: exampleHint };
 })();

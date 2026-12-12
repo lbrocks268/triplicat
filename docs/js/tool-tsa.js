@@ -636,8 +636,8 @@
         var lo = margin('f_tmlo', 15), hi = margin('f_tmhi', 8);
         UI.setRange(String(Math.max(Math.floor(Math.min.apply(null, tm) - lo), Math.min.apply(null, T))), String(Math.min(Math.ceil(Math.max.apply(null, tm) + hi), Math.max.apply(null, T))));
       },
-      svg: function(){ if(last){ UI.downloadSVG('melting-curves.svg', last.spec); UI.downloadSVG('melting-derivative.svg', last.spec2); } },
-      png: function(){ if(last){ UI.downloadPNG('melting-curves.png', last.spec); setTimeout(function(){ UI.downloadPNG('melting-derivative.png', last.spec2); }, 400); } },
+      svg: function(){ if(last){ UI.downloadSVG(UI.fileName('melting-curves.svg', '-curves.svg'), last.spec); UI.downloadSVG(UI.fileName('melting-derivative.svg', '-derivative.svg'), last.spec2); } },
+      png: function(){ if(last){ UI.downloadPNG(UI.fileName('melting-curves.png', '-curves.png'), last.spec); setTimeout(function(){ UI.downloadPNG(UI.fileName('melting-derivative.png', '-derivative.png'), last.spec2); }, 400); } },
       csv: function(){ if(!last) return;
         var rows = [['tm_method', last.useB ? 'boltzmann' : 'first derivative']];
         if(last.multi) rows.push(['plates', last.plateInfo.filter(function(p){ return p.used; }).length, 'aligned_on_reference', last.align ? 'yes' : 'no']);
@@ -664,6 +664,6 @@
           last.groups.forEach(function(g){ var m = g.curve[last.fKey][i], s2 = g.curveSd[last.fKey][i]; r.push(isFinite(m) ? m : '', isFinite(s2) ? s2 : ''); });
           rows.push(r);
         });
-        UI.downloadText('thermal-shift-results.csv', UI.csv(rows), 'text/csv'); }
+        UI.downloadText(UI.fileName('thermal-shift-results.csv', '-results.csv'), UI.csv(rows), 'text/csv'); }
     } });
 })();

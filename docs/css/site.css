@@ -420,6 +420,8 @@ h2.sub{font-family:var(--display); font-size:24px; letter-spacing:-.02em; margin
 .plate .well.odd{box-shadow:0 0 0 2px var(--critical);}
 .plate .well.none{border:1.5px dashed var(--border); background:none; cursor:default; color:var(--text-dim);}
 .dl{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);}
+.dl-name{flex:1 0 100%; display:flex; align-items:center; gap:10px;}
+.dl-name input{flex:1; min-width:0; max-width:360px; font:13px var(--sans); padding:8px 10px; border-radius:10px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);}
 .dl[hidden]{display:none;}
 #out_notes{margin-top:6px;}
 
