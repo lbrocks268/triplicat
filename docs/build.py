@@ -376,7 +376,7 @@ def tool(fname, title, desc, h1, lead, inputs, options, script, second_plot=Fals
   <section class="tool-out" aria-label="Results" aria-live="polite">
     <div class="card plotcard">{figbar}<div id="out_plot"></div>{'<div id="out_plot2"></div>' if second_plot else ''}</div>
     <div class="card"><div id="out_res"></div><div id="out_notes"></div>
-      <div class="dl" id="dl" hidden><span class="dl-name"><label class="meta" for="f_file">File name</label><input id="f_file" type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="optional, e.g. run 1"></span><span class="meta">Download</span>{dl}<button class="chip pro" type="button" data-act="pro" aria-controls="pro">Without watermark</button></div>
+      <div class="dl" id="dl" hidden><span class="dl-name"><label class="meta" for="f_file">File name</label><input id="f_file" data-norun type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="optional, e.g. run 1"></span><span class="meta">Download</span>{dl}<button class="chip pro" type="button" data-act="pro" aria-controls="pro">Without watermark</button></div>
       <div class="pro-box" id="pro" hidden><span class="pill">Pro &middot; planned</span>
         <p>Downloads are free and carry a small &ldquo;made with {BRAND}&rdquo; mark. A paid Pro version is planned with:</p>
         <ul><li>figures without the mark, in print resolution</li><li>a report with the methods text for your thesis</li><li>several files in one go</li><li>more models, such as substrate inhibition</li></ul>
@@ -414,17 +414,17 @@ tool("thermal-shift.html", "Thermal shift assay analysis: Tm and delta Tm from m
        '<option value="24">24 wells</option><option value="48" selected>48 wells</option><option value="96">96 wells</option><option value="384">384 wells</option></select>'
        ' You can prepare the layout now; once data named by position are loaded, their plate is used.</p>'
        '<div class="calc-scroll"><div id="ped_grid"></div></div>'
-       '<div class="ped-bar"><input id="ped_name" type="text" autocomplete="off" placeholder="Sample name" aria-label="Sample name for the selected wells">'
+       '<div class="ped-bar"><input id="ped_name" data-norun type="text" autocomplete="off" placeholder="Sample name" aria-label="Sample name for the selected wells">'
        '<button class="chip" type="button" data-ped="assign" title="Replace the name of the selected wells">Assign</button>'
        '<button class="chip" type="button" data-ped="add" title="Add this substance to what the selected wells already contain">Add</button>'
        '<button class="chip" type="button" data-ped="clear">Clear</button></div>'
        '<p class="muted" style="margin:6px 0 0; font-size:12.5px">Two substances in one well: assign the first, then select the wells again and click &ldquo;Add&rdquo; for the second. The name becomes &ldquo;A + B&rdquo;. You can also type it like that.</p>'
        '<div class="ped-bar"><button class="chip quiet" type="button" data-ped="all">Select all</button><button class="chip quiet" type="button" data-ped="none">Select none</button>'
-       '<span class="muted">Number the selection in groups of</span><input id="ped_n" type="text" inputmode="numeric" autocomplete="off" value="3" aria-label="Wells per group">'
+       '<span class="muted">Number the selection in groups of</span><input id="ped_n" data-norun type="text" inputmode="numeric" autocomplete="off" value="3" aria-label="Wells per group">'
        '<button class="chip quiet" type="button" data-ped="down">down</button><button class="chip quiet" type="button" data-ped="across">across</button></div>'
        '<div class="ped-tpl"><div class="ped-head"><span class="meta">Templates</span><span class="muted">Save a layout you use often and load it for the next run. Stored only in this browser.</span></div>'
-       '<div class="ped-bar"><select id="tpl_sel" aria-label="Saved templates"></select><button class="chip" type="button" data-ped="tload">Load</button><button class="chip quiet" type="button" data-ped="tdel">Delete</button></div>'
-       '<div class="ped-bar"><input id="tpl_name" type="text" autocomplete="off" placeholder="Template name" aria-label="Template name"><button class="chip" type="button" data-ped="tsave">Save layout</button>'
+       '<div class="ped-bar"><select id="tpl_sel" data-norun aria-label="Saved templates"></select><button class="chip" type="button" data-ped="tload">Load</button><button class="chip quiet" type="button" data-ped="tdel">Delete</button></div>'
+       '<div class="ped-bar"><input id="tpl_name" data-norun type="text" autocomplete="off" placeholder="Template name" aria-label="Template name"><button class="chip" type="button" data-ped="tsave">Save layout</button>'
        '<button class="chip quiet" type="button" data-ped="tdown">Download layout</button></div>'
        '<p class="muted" id="tpl_msg" style="margin:6px 0 0; font-size:12.5px" aria-live="polite"></p></div></div>',
      opt("Reference group", '<select id="o_ref" aria-label="Reference group" style="width:100%"></select>')
@@ -433,8 +433,9 @@ tool("thermal-shift.html", "Thermal shift assay analysis: Tm and delta Tm from m
      + '<div class="calc-lbl" id="pl_lbl" hidden>Plates</div><div class="calc-mode" id="pl_box" style="margin:0" hidden><input type="radio" name="pl" id="a_raw" checked><label for="a_raw">As measured</label>'
        '<input type="radio" name="pl" id="a_ref"><label for="a_ref">Align on reference</label></div>'
      + opt("Smoothing window (points)", text_in("o_win", "9", "numeric"))
-     + opt("Search from (&deg;C)", '<input id="o_min" type="text" inputmode="decimal" autocomplete="off" placeholder="optional">')
-     + opt("Search to (&deg;C)", '<input id="o_max" type="text" inputmode="decimal" autocomplete="off" placeholder="optional">')
+     + opt("T<sub>m</sub> search from (&deg;C)", '<input id="o_min" type="text" inputmode="decimal" autocomplete="off" placeholder="whole range">')
+     + opt("T<sub>m</sub> search to (&deg;C)", '<input id="o_max" type="text" inputmode="decimal" autocomplete="off" placeholder="whole range">')
+     + '<p class="calc-hint" style="grid-column:1/-1; margin:-2px 0 4px">With two transitions (two peaks in the derivative), set a range around the one you want to report. It applies to every well, so all wells are judged the same way. State it in your methods.</p>'
      + '<div class="calc-lbl">Curves</div><div class="calc-mode" style="margin:0"><input type="radio" name="v" id="v_well" checked><label for="v_well">Each well</label>'
        '<input type="radio" name="v" id="v_mean"><label for="v_mean">Mean per group</label></div>'
      + '<div class="calc-lbl">Scale</div><div class="calc-mode" style="margin:0"><input type="radio" name="n" id="n_raw" checked><label for="n_raw">Raw</label>'

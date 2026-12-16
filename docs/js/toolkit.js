@@ -344,7 +344,17 @@
       });
     }
     var saved = memLoad();
-    document.addEventListener('input', run);
+    // Fields marked data-norun (sample name in the plate editor, template name, file name) do not change the analysis,
+    // so typing in them does not recompute. Typing in a data field recomputes once the typing pauses, so long plates do
+    // not rerun the whole analysis on every key. Programmatic events (buttons, plate tabs, demo) still run at once.
+    var typing = null;
+    document.addEventListener('input', function(ev){
+      var t = ev.target;
+      if(t && t.closest && t.closest('[data-norun]')) return;
+      clearTimeout(typing);
+      if(ev.isTrusted && t && t.tagName === 'TEXTAREA'){ typing = setTimeout(run, 250); return; }
+      run();
+    });
     document.addEventListener('change', function(ev){
       var t = ev.target;
       if(t && t.type === 'file' && t.files && t.files[0]){

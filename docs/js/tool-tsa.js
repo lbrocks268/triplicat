@@ -194,6 +194,25 @@
     return bzCache[key];
   }
   var OUTLIER = 2;   // °C away from the group median: a rule of thumb for "look at this well", not a statistical test
+  // Second peak in the derivative inside the search range: another local maximum at least PEAK2 times as high as the
+  // highest one, at least 2 °C away, with a real dip between them (below 85 % of the smaller peak). Rules of thumb for
+  // "this curve has two transitions, check which one you mean", not a statistical test. Returns its temperature or NaN.
+  var PEAK2 = 0.8;
+  function secondPeak(T, d, best, tmin, tmax){
+    if(best == null || !(d[best] > 0)) return NaN;
+    var top = NaN, ti = -1;
+    for(var i = 1; i < T.length - 1; i++){
+      if(i === best || !isFinite(d[i]) || !isFinite(d[i - 1]) || !isFinite(d[i + 1])) continue;
+      if(isFinite(tmin) && T[i] < tmin) continue;
+      if(isFinite(tmax) && T[i] > tmax) continue;
+      if(!(d[i] >= d[i - 1] && d[i] > d[i + 1])) continue;
+      if(d[i] < PEAK2 * d[best] || Math.abs(T[i] - T[best]) < 2) continue;
+      var lo = Infinity; for(var j = Math.min(i, best); j <= Math.max(i, best); j++) if(isFinite(d[j])) lo = Math.min(lo, d[j]);
+      if(lo > 0.85 * d[i]) continue;
+      if(!(d[i] <= top)){ top = d[i]; ti = i; }
+    }
+    return ti >= 0 ? T[ti] : NaN;
+  }
 
   // Plate map of the wells as named in the data (positions like A01), coloured by group. Clicking a well ticks or
   // unticks it, the same as the checkbox in the well table.
@@ -210,7 +229,7 @@
         var c = info[r + n];
         if(!c) return '<td></td>';
         if(c.none) return '<td><span class="well none" title="' + UI.esc(c.name) + ': no name in the layout">' + UI.esc(c.name) + '</span></td>';
-        var tip = c.name + ', ' + c.group + ', Tm ' + fx(c.tm, 2) + ' °C' + (c.off ? ', left out' : '') + (c.odd ? ', far from its group' : '');
+        var tip = c.name + ', ' + c.group + ', Tm ' + fx(c.tm, 2) + ' °C' + (c.off ? ', left out' : '') + (c.odd ? ', far from its group' : '') + (isFinite(c.peak2) ? ', second peak at about ' + fx(c.peak2, 1) + ' °C' : '');
         return '<td><label class="well' + (c.off ? ' off' : '') + (c.odd ? ' odd' : '') + '" style="--c:' + colorOf(c) + '" title="' + UI.esc(tip) + '">' +
           '<input type="checkbox" data-pt="' + UI.esc(c.name) + '"' + (c.off ? '' : ' checked') + ' aria-label="Use ' + UI.esc(c.name) + '">' +
           '<b>' + UI.esc(c.group) + '</b><span>' + fx(c.tm, 2) + '</span></label></td>';
@@ -289,13 +308,14 @@
     var b = ev.target.closest ? ev.target.closest('.pw') : null; if(!b || ev.button > 0) return;
     ev.preventDefault();
     var k = b.getAttribute('data-w'), base = {}; Object.keys(pedSel).forEach(function(x){ base[x] = 1; });
-    pedDrag = { anchor: k, base: base, add: !pedSel[k] };
+    pedDrag = { anchor: k, base: base, add: !pedSel[k], last: k };
     if(pedDrag.add) pedSel[k] = 1; else delete pedSel[k];
     pedPaint();
   });
   document.addEventListener('pointermove', function(ev){
     if(!pedDrag) return;
-    var k = wellAt(ev.clientX, ev.clientY); if(!k) return;
+    var k = wellAt(ev.clientX, ev.clientY); if(!k || k === pedDrag.last) return;
+    pedDrag.last = k;
     var s = {}; Object.keys(pedDrag.base).forEach(function(x){ s[x] = 1; });
     rect(pedDrag.anchor, k).forEach(function(x){ if(pedDrag.add) s[x] = 1; else delete s[x]; });
     pedSel = s; pedPaint();
@@ -501,6 +521,10 @@
       var m = TK.meltTm(c.T, c.F, win, tmin, tmax);
       var bz = boltz(c.name, c.T, c.F, tmin, tmax, m.tm);
       // a Boltzmann Tm outside the fitted range means there was no transition to fit (e.g. a blank)
+      c.peak2 = secondPeak(c.T, m.deriv, m.index, tmin, tmax);
+      // steepest point on the border of a search range the user set: the transition probably continues outside it
+      var stp = c.T.length > 1 ? Math.abs(c.T[c.T.length - 1] - c.T[0]) / (c.T.length - 1) : 0;
+      c.atLimit = isFinite(m.tm) && ((isFinite(tmin) && m.tm - tmin < 1.5 * stp) || (isFinite(tmax) && tmax - m.tm < 1.5 * stp));
       c.tmD = m.tm; c.tmB = bz.converged && bz.inside ? bz.tm : NaN; c.bz = bz;
       c.tmRaw = useB ? c.tmB : c.tmD; c.deriv = m.deriv; c.gi = gi[c.group]; c.edge = m.index != null && (m.index <= (win - 1) / 2 || m.index >= c.T.length - 1 - (win - 1) / 2);
       c.off = ex.off(c.name);
@@ -637,7 +661,7 @@
         UI.table(['Well', 'Group', 'T<sub>m</sub> derivative / °C', 'T<sub>m</sub> Boltzmann / °C'].concat(align ? ['T<sub>m</sub> aligned / °C'] : []).concat(['']), cols.map(function(c){
           var cell = function(v, used){ var t = fx(v, 2); if(c.off) return '<s>' + t + '</s>'; return used ? '<b>' + t + '</b>' : '<span class="muted">' + t + '</span>'; };
           return [UI.check(c.name, c.off, c.name), UI.esc(c.group), cell(c.tmD, !useB && !align), cell(c.tmB, useB && !align)].concat(align ? [cell(c.tm, true)] : [])
-                  .concat([c.odd ? '<span class="flag">check</span>' : '']);
+                  .concat([(c.odd ? '<span class="flag">check</span> ' : '') + (isFinite(c.peak2) && !c.off ? '<span class="flag" title="Second peak in the derivative at about ' + fx(c.peak2, 1) + ' °C">2 peaks</span>' : '')]);
         }), 'pts'));
     D.forEach(function(d, i){ if(usable[i] && d.conv) n.push({ text: pre(i) + d.conv }); });
     var nHidden = groups.filter(function(g){ return !g.show; }).length;
@@ -675,7 +699,12 @@
       if(Math.max.apply(null, diffs.map(function(x){ return Math.abs(x - s); })) > Math.abs(s) * 0.02) n.push({ warn: true, text: pre(i) + 'The temperature steps are not evenly spaced. The derivative assumes equal steps, so T<sub>m</sub> may be off.' });
     });
     var edge = cols.filter(function(c){ return c.edge && !c.off; }).length;
-    if(edge) n.push({ warn: true, text: edge + ' well(s) have their steepest point at the edge of the temperature range or search window. That is usually not a melting transition: check the curves and set a search window, or exclude the well.' });
+    if(edge) n.push({ warn: true, text: edge + ' well(s) have their steepest point at the edge of the measured temperature range. That is usually not a melting transition: check the curves and set a T<sub>m</sub> search range, or leave the well out.' });
+    var list = function(a, f){ return a.slice(0, 12).map(f).join(', ') + (a.length > 12 ? ' and ' + (a.length - 12) + ' more' : ''); };
+    var two = cols.filter(function(c){ return !c.off && isFinite(c.peak2) && isFinite(c.tmD); });
+    if(two.length) n.push({ warn: true, text: two.length + ' well(s) show two peaks in the derivative of similar height: ' + list(two, function(c){ return UI.esc(c.name) + ' (' + fx(Math.min(c.tmD, c.peak2), 1) + ' and ' + fx(Math.max(c.tmD, c.peak2), 1) + ' °C, T<sub>m</sub> taken at ' + fx(c.tmD, 1) + ')'; }) + '. If the higher peak changes between wells, T<sub>m</sub> jumps between the two transitions. Look at the derivative and set a T<sub>m</sub> search range around the transition you want to report.' });
+    var lim = cols.filter(function(c){ return !c.off && c.atLimit; });
+    if(lim.length) n.push({ warn: true, text: lim.length + ' well(s) have their steepest point at the border of the T<sub>m</sub> search range: ' + list(lim, function(c){ return UI.esc(c.name) + ' (' + fx(c.tmD, 1) + ' °C)'; }) + '. The transition probably lies partly outside the range. Widen the range or check these wells.' });
     if(groups.some(function(g){ return g !== ref && Math.abs(g.d) < 1; })) n.push({ text: 'Shifts below about 1 °C are often within the noise of the method.' });
     if(groups.some(function(g){ return g.tm.length < 3; })) n.push({ text: 'Groups with fewer than three wells: no meaningful SD or p value.' });
     else n.push({ text: 'With three wells per group the p value is an orientation only.' });
