@@ -386,6 +386,9 @@ h2.sub{font-family:var(--display); font-size:24px; letter-spacing:-.02em; margin
 #ped_size{font:12.5px var(--sans); padding:3px 6px; border-radius:8px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);}
 .ptabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;}
 .ptabs .linkbtn{background:none; border:0; padding:4px 2px; font:500 12.5px var(--sans); color:var(--accent-strong); text-decoration:underline; text-underline-offset:2px; cursor:pointer;}
+.res-ptabs{margin:0 0 4px;}
+.allbtns{display:inline-flex; gap:6px; margin-left:auto;}
+.allbtns .chip{padding:3px 10px; font-size:12px;}
 .ptabs .chip.on{border-color:var(--accent); color:var(--accent-strong); background:var(--accent-dim);}
 .calc-lbl[hidden], .calc-mode[hidden]{display:none;}
 .ped-head{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; margin-bottom:6px; font-size:13px;}

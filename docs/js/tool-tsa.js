@@ -131,7 +131,15 @@
   // Wells the user unticked, by column name. Cleared when the set of column names changes (new data).
   var ex = UI.exclusions();
   // Groups the user took out of the figure (they stay in the table and the statistics). Cleared when the groups change.
-  var hidden = {}, groupKey = null;
+  var hidden = {}, groupKey = null, allCols = [], allGroups = [];
+  // "All" and "None" for the wells of the plate shown (analysis) and for the groups in the figure (display only)
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('[data-all]') : null; if(!b) return;
+    var a = b.getAttribute('data-all').split('-');
+    if(a[0] === 'wells') ex.set(allCols, a[1] === 'off');
+    else allGroups.forEach(function(g){ if(a[1] === 'off') hidden[g] = 1; else delete hidden[g]; });
+    document.dispatchEvent(new Event('input'));
+  });
 
   // ---------- Colour per group, chosen by the user ----------
   // Kept by name in a hidden field, so a sample keeps its colour in every figure and "Remember my inputs" covers it.
@@ -189,7 +197,7 @@
 
   // Plate map of the wells as named in the data (positions like A01), coloured by group. Clicking a well ticks or
   // unticks it, the same as the checkbox in the well table.
-  function plateMap(cols, ignored, colorOf, title){
+  function plateMap(cols, ignored, colorOf, title, extra){
     var info = {}, rows = {}, nums = {}, named = 0;
     cols.forEach(function(c){ var k = wellKey(c.well || c.name); if(k){ info[k] = c; named++; } });
     ignored.forEach(function(nm){ var k = wellKey(nm); if(k) info[k] = { name: nm, none: true }; });
@@ -208,7 +216,7 @@
           '<b>' + UI.esc(c.group) + '</b><span>' + fx(c.tm, 2) + '</span></label></td>';
       }).join('') + '</tr>';
     }).join('');
-    return '<div class="plate-head"><span class="meta">' + (title || 'Plate') + '</span><span class="muted">as named in the data. Click a well to leave it out or take it back.</span></div>' +
+    return '<div class="plate-head"><span class="meta">' + (title || 'Plate') + '</span><span class="muted">as named in the data. Click a well to leave it out of the analysis or take it back.</span>' + (extra || '') + '</div>' +
       '<div class="calc-scroll"><table class="plate">' + head + body + '</table></div>';
   }
 
@@ -615,10 +623,16 @@
       }), 'res') : '';
     var off = cols.filter(function(c){ return c.off; });
     var curCols = cols.filter(function(c){ return c.plate === cur; });
-    res.innerHTML = UI.table(['Group', 'n', 'Mean T<sub>m</sub> / °C', 'SD', 'ΔT<sub>m</sub> / °C', '95 % CI of ΔT<sub>m</sub>', 'p (Welch)'], grow, 'res pts') +
+    // plate map first, right under the figure; with several plates it has its own tabs to switch plates
+    var plateTabs = multi ? '<div class="ptabs res-ptabs">' + plates.map(function(p, i){
+      return '<button type="button" class="chip' + (i === cur ? ' on' : ' quiet') + '" data-plate="' + i + '" aria-pressed="' + (i === cur) + '">Plate ' + (i + 1) + '</button>'; }).join('') + '</div>' : '';
+    var allBtns = function(kind){ return '<span class="allbtns"><button type="button" class="chip quiet" data-all="' + kind + '-on">All</button><button type="button" class="chip quiet" data-all="' + kind + '-off">None</button></span>'; };
+    allCols = curCols.map(function(c){ return c.name; }); allGroups = groups.map(function(g){ return g.name; });
+    res.innerHTML = plateTabs + (usable[cur] ? plateMap(curCols, dCur.ignored, function(c){ return gcol(groups[c.gi]); }, multi ? 'Plate ' + (cur + 1) : '', allBtns('wells')) : '') +
+      '<div class="plate-head" style="margin-top:14px"><span class="meta">Groups</span><span class="muted">in the figure</span>' + allBtns('groups') + '</div>' +
+      UI.table(['Group', 'n', 'Mean T<sub>m</sub> / °C', 'SD', 'ΔT<sub>m</sub> / °C', '95 % CI of ΔT<sub>m</sub>', 'p (Welch)'], grow, 'res pts') +
       '<p class="muted" style="margin:6px 0 0; font-size:13px">Untick a group to take it out of the figure. It stays in the table and the statistics. Click a colour dot to choose the colour of a group.' +
         (Object.keys(pins).length ? ' <button type="button" class="linkbtn" data-colreset>Reset colours</button>' : '') + '</p>' + comboHtml + plateHtml +
-      (usable[cur] ? plateMap(curCols, dCur.ignored, function(c){ return gcol(groups[c.gi]); }, multi ? 'Plate ' + (cur + 1) : '') : '') +
       UI.ptsBox('T<sub>m</sub> per well' + (off.length ? ' (' + off.length + ' left out)' : '') + '. Untick a well to leave it out.',
         UI.table(['Well', 'Group', 'T<sub>m</sub> derivative / °C', 'T<sub>m</sub> Boltzmann / °C'].concat(align ? ['T<sub>m</sub> aligned / °C'] : []).concat(['']), cols.map(function(c){
           var cell = function(v, used){ var t = fx(v, 2); if(c.off) return '<s>' + t + '</s>'; return used ? '<b>' + t + '</b>' : '<span class="muted">' + t + '</span>'; };

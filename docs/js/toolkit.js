@@ -273,7 +273,7 @@
       var t = ev.target;
       if(t && t.type === 'checkbox' && t.hasAttribute('data-pt')){ if(t.checked) delete ex[t.getAttribute('data-pt')]; else ex[t.getAttribute('data-pt')] = 1; }
     });
-    return { off: function(k){ return !!ex[k]; }, sync: function(k){ if(k !== shape){ ex = {}; shape = k; } } };
+    return { off: function(k){ return !!ex[k]; }, set: function(keys, off){ keys.forEach(function(k){ if(off) ex[k] = 1; else delete ex[k]; }); }, sync: function(k){ if(k !== shape){ ex = {}; shape = k; } } };
   }
   function check(key, off, text){
     return '<label class="pt' + (off ? ' off' : '') + '"><input type="checkbox" data-pt="' + esc(key) + '"' + (off ? '' : ' checked') + '>' + (text != null ? '<span>' + esc(text) + '</span>' : '') + '</label>';
