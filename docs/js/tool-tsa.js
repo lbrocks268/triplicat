@@ -246,9 +246,47 @@
           '<b>' + UI.esc(c.group) + '</b><span>' + fx(c.tm, 2) + '</span></label></td>';
       }).join('') + '</tr>';
     }).join('');
-    return '<div class="plate-head"><span class="meta">' + (title || 'Plate') + '</span><span class="muted">as named in the data. Click a well to leave it out of the analysis or take it back.</span>' + (extra || '') + '</div>' +
-      '<div class="calc-scroll"><table class="plate">' + head + body + '</table></div>';
+    return '<div class="plate-head"><span class="meta">' + (title || 'Plate') + '</span><span class="muted">as named in the data. Click a well, or drag across several, to leave them out of the analysis or take them back.</span>' + (extra || '') + '</div>' +
+      '<div class="calc-scroll"><table class="plate res-map">' + head + body + '</table></div>';
   }
+
+  // Click or drag on the result plate: the first well decides (in use -> leave out, left out -> take back), every well in
+  // the rectangle between the first and the current one gets that state on release. One click = one well, as before.
+  var resDrag = null, resSkipClick = false;
+  function resWell(e){ var l = e && e.closest ? e.closest('.plate.res-map .well') : null; return l && l.querySelector('input[data-pt]') ? l : null; }
+  function resRect(a, b){
+    var t = a.closest('table'), out = [];
+    var ra = a.closest('tr').rowIndex, rb = b.closest('tr').rowIndex, ca = a.closest('td').cellIndex, cb = b.closest('td').cellIndex;
+    for(var r = Math.min(ra, rb); r <= Math.max(ra, rb); r++) for(var c = Math.min(ca, cb); c <= Math.max(ca, cb); c++){
+      var w = resWell(t.rows[r] && t.rows[r].cells[c] && t.rows[r].cells[c].firstChild); if(w) out.push(w);
+    }
+    return out;
+  }
+  function resMark(list){
+    Array.prototype.forEach.call(document.querySelectorAll('.plate.res-map .well.pick'), function(w){ w.classList.remove('pick'); });
+    list.forEach(function(w){ w.classList.add('pick'); });
+  }
+  document.addEventListener('pointerdown', function(ev){
+    var w = resWell(ev.target); if(!w || ev.button > 0) return;
+    ev.preventDefault();
+    resDrag = { a: w, last: w, off: w.querySelector('input').checked, list: [w] }; resMark(resDrag.list);
+  });
+  document.addEventListener('pointermove', function(ev){
+    if(!resDrag) return;
+    var w = resWell(document.elementFromPoint(ev.clientX, ev.clientY));
+    if(!w || w === resDrag.last || w.closest('table') !== resDrag.a.closest('table')) return;
+    resDrag.last = w; resDrag.list = resRect(resDrag.a, w); resMark(resDrag.list);
+  });
+  document.addEventListener('pointerup', function(){
+    if(!resDrag) return;
+    var d = resDrag; resDrag = null; resSkipClick = true; setTimeout(function(){ resSkipClick = false; }, 0);
+    resMark([]);
+    ex.set(d.list.map(function(w){ return w.querySelector('input').getAttribute('data-pt'); }), d.off);
+    document.dispatchEvent(new Event('input'));
+  });
+  document.addEventListener('pointercancel', function(){ if(resDrag){ resDrag = null; resMark([]); } });
+  // the click that follows the pointer release would toggle the checkbox a second time
+  document.addEventListener('click', function(ev){ if(resSkipClick && resWell(ev.target)){ ev.preventDefault(); ev.stopPropagation(); } }, true);
 
   // ---------- Plate editor: assign sample names by clicking wells ----------
   // Shown when the data columns are named by position. It reads and writes the "Plate layout" field, so pasting a
