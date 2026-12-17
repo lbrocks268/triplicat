@@ -150,6 +150,17 @@
     if(o && typeof o === 'object') Object.keys(o).forEach(function(k){ var v = o[k]; if(typeof v === 'number' && v >= 0 && v < COLORS.length && v % 1 === 0) out[k] = v; });
     return out;
   }
+  // Groups whose dashed T<sub>m</sub> line is left out of the figure (e.g. a buffer-only control without a transition).
+  // Kept by name in a hidden field like the colours; display only.
+  function readNoLine(){ var o = null; try { o = JSON.parse(el('tml_store').value || '[]'); } catch(e){} return Array.isArray(o) ? o.filter(function(x){ return typeof x === 'string'; }) : []; }
+  function writeNoLine(a){ el('tml_store').value = a.length ? JSON.stringify(a) : ''; }
+  // registered before UI.wire, so the store is updated before the page reruns on the same input event
+  document.addEventListener('input', function(ev){
+    var t = ev.target; if(!t || !t.hasAttribute || !t.hasAttribute('data-tml')) return;
+    var k = comboKey(t.getAttribute('data-tml')), a = readNoLine().filter(function(x){ return x !== k; });
+    if(!t.checked) a.push(k);
+    writeNoLine(a);
+  });
   function writePins(p){ var s = el('col_store'); s.value = Object.keys(p).length ? JSON.stringify(p) : ''; s.dispatchEvent(new Event('input', { bubbles: true })); }
   function closeColors(){ if(colBox) colBox.remove(); colBox = colBtn = null; }
   function openColors(btn){
@@ -593,6 +604,7 @@
     var gcol = function(g){ return g.drawn ? UI.seriesColor(g.col) : UI.mutedColor(); };
     figCol = {}; groups.forEach(function(g){ figCol[comboKey(g.name)] = gcol(g); });
     renderEditor(dCur.names, dCur.lay && dCur.lay.n ? dCur.lay.map : {});
+    var noLine = readNoLine();
     var mk = function(k, ylabel){
       var series = [];
       if(meanMode){
@@ -608,7 +620,7 @@
         cols.forEach(function(c){ if(!c.off && groups[c.gi].drawn) series.push({ kind: 'line', x: c.Tx, y: c[k], color: groups[c.gi].col, label: c.group, width: 1.7, opacity: 0.9 }); });
       }
       return { xlabel: align ? 'Temperature, aligned / °C' : 'Temperature / °C', ylabel: ylabel, height: 330, legend: true, series: series,
-        vlines: groups.filter(function(g){ return g.drawn; }).map(function(g){ return { x: TK.mean(g.tm), color: g.col }; }) };
+        vlines: groups.filter(function(g){ return g.drawn && noLine.indexOf(comboKey(g.name)) < 0; }).map(function(g){ return { x: TK.mean(g.tm), color: g.col }; }) };
     };
     var spec = mk(fKey, norm ? 'Normalised fluorescence' : 'Fluorescence'), spec2 = mk(dKey, norm ? 'dF/dT (normalised)' : 'dF/dT');
     UI.applyLabels(spec); UI.applyLabels(spec2, { x: 'f_x', y: 'f_y2' });
@@ -621,7 +633,8 @@
       var w = g === ref ? null : TK.welch(g.tm, ref.tm);
       g.d = g.mean - ref.mean; g.p = w ? w.p : NaN; g.ci = w ? w.ci : [NaN, NaN];
       return ['<label class="pt"><input type="checkbox" data-show="' + UI.esc(g.name) + '" aria-label="Show ' + UI.esc(g.name) + ' in the figure"' + (g.show ? ' checked' : '') + '></label>' +
-              '<button type="button" class="gdot-btn" data-col="' + UI.esc(g.name) + '" title="Choose the colour of ' + UI.esc(g.name) + '" aria-label="Choose the colour of ' + UI.esc(g.name) + '"><span class="gdot" style="background:' + gcol(g) + '"></span></button>' + (g.show ? '' : '<span class="muted">') + UI.esc(g.name) + (g.show ? '' : '</span>') + (g === ref ? ' <span class="meta">reference</span>' : ''), g.tm.length, '<b>' + fx(g.mean, 2) + '</b>', fx(g.sd, 2),
+              '<button type="button" class="gdot-btn" data-col="' + UI.esc(g.name) + '" title="Choose the colour of ' + UI.esc(g.name) + '" aria-label="Choose the colour of ' + UI.esc(g.name) + '"><span class="gdot" style="background:' + gcol(g) + '"></span></button>' + (g.show ? '' : '<span class="muted">') + UI.esc(g.name) + (g.show ? '' : '</span>') + (g === ref ? ' <span class="meta">reference</span>' : ''),
+              '<label class="pt"><input type="checkbox" data-tml="' + UI.esc(g.name) + '" aria-label="Draw the Tm line of ' + UI.esc(g.name) + '"' + (noLine.indexOf(comboKey(g.name)) < 0 ? ' checked' : '') + (g.show ? '' : ' disabled') + '></label>', g.tm.length, '<b>' + fx(g.mean, 2) + '</b>', fx(g.sd, 2),
               g === ref || !isFinite(g.d) ? '—' : sgn(g.d), isFinite(g.ci[0]) ? sgn(g.ci[0]) + ' to ' + sgn(g.ci[1]) : '—', pfmt(g.p)];
     });
     // every combination against each of its parts left out, where that group exists ("A + B" vs "A": what B adds)
@@ -654,8 +667,8 @@
     allCols = curCols.map(function(c){ return c.name; }); allGroups = groups.map(function(g){ return g.name; });
     res.innerHTML = plateTabs + (usable[cur] ? plateMap(curCols, dCur.ignored, function(c){ return gcol(groups[c.gi]); }, multi ? 'Plate ' + (cur + 1) : '', allBtns('wells')) : '') +
       '<div class="plate-head" style="margin-top:14px"><span class="meta">Groups</span><span class="muted">in the figure</span>' + allBtns('groups') + '</div>' +
-      UI.table(['Group', 'n', 'Mean T<sub>m</sub> / °C', 'SD', 'ΔT<sub>m</sub> / °C', '95 % CI of ΔT<sub>m</sub>', 'p (Welch)'], grow, 'res pts') +
-      '<p class="muted" style="margin:6px 0 0; font-size:13px">Untick a group to take it out of the figure. It stays in the table and the statistics. Click a colour dot to choose the colour of a group.' +
+      UI.table(['Group', 'T<sub>m</sub> line', 'n', 'Mean T<sub>m</sub> / °C', 'SD', 'ΔT<sub>m</sub> / °C', '95 % CI of ΔT<sub>m</sub>', 'p (Welch)'], grow, 'res pts') +
+      '<p class="muted" style="margin:6px 0 0; font-size:13px">Untick a group to take it out of the figure. It stays in the table and the statistics. Click a colour dot to choose the colour of a group. Untick &ldquo;T<sub>m</sub> line&rdquo; to leave out the dashed line of a group, for example a control without protein.' +
         (Object.keys(pins).length ? ' <button type="button" class="linkbtn" data-colreset>Reset colours</button>' : '') + '</p>' + comboHtml + plateHtml +
       UI.ptsBox('T<sub>m</sub> per well' + (off.length ? ' (' + off.length + ' left out)' : '') + '. Untick a well to leave it out.',
         UI.table(['Well', 'Group', 'T<sub>m</sub> derivative / °C', 'T<sub>m</sub> Boltzmann / °C'].concat(align ? ['T<sub>m</sub> aligned / °C'] : []).concat(['']), cols.map(function(c){
